@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     environment: npm
-    concurrency: npm-llvik-llvik-js
+    concurrency: npm-llvik-js
     permissions:
       contents: read
       id-token: write
@@ -86,6 +86,7 @@ jobs:
           for i in {1..20}; do
             echo "Checking registry availability ($i/20)"
             if npm install --save-exact --ignore-scripts --no-fund --no-audit --fetch-retries=0 --prefer-online "@llvik/llvik-js@$VERSION"; then break; fi
+            if [ "$i" -eq 20 ]; then exit 1; fi
             sleep 12
           done
           node --input-type=module <<'NODE'
@@ -96,4 +97,8 @@ jobs:
           assert.equal(installed.version, process.env.VERSION)
           assert.equal(installed.integrity, 'sha512-' + Buffer.from(process.env.SHA512,'hex').toString('base64'))
           assert.equal(typeof createLlvikApiClient, 'function')
+          const contract = new URL(import.meta.resolve('@llvik/llvik-js/openapi.yaml'))
+          assert.match(readFileSync(contract, 'utf8'), /^openapi: 3[.]1/m)
           NODE
+      - name: Verify registry signatures and provenance
+        run: npm audit signatures

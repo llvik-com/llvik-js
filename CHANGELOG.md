@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3
+
+- Publish `@llvik/llvik-js` from GitHub Actions with npm provenance. After installing from the registry, check the OpenAPI export and verify signatures and attestations.
+- Existing integrations only need to update the package name and imports.
+
 ## 0.2.2
 
 - The npm package is now `@llvik/llvik-js` and the repository is [llvik-com/llvik-js](https://github.com/llvik-com/llvik-js).

@@ -121,7 +121,7 @@ Pull requests and pushes to `main` run [SDK checks](https://github.com/llvik-com
 1. Update the changelog and run `npm version patch --no-git-tag-version` or select the appropriate release version. Merge both package files and any SDK changes into `main`.
 2. After checks pass, tag the tested commit with the exact stable version, e.g. `vX.Y.Z`, and push that tag.
 3. The workflow installs the archive into a fresh project, checks consumer types and runtime behavior, then publishes those same bytes using the `npm` environment and [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/). Only the publish job has OIDC permissions.
-4. The verification job installs the public version and compares its integrity with the tested archive. If a check fails after publishing, check the public registry before retrying. Published versions are immutable.
+4. The verification job installs the public version and compares its integrity with the tested archive. It also checks the OpenAPI export and runs `npm audit signatures`. If a check fails after publishing, check the public registry before retrying. Published versions are immutable.
 
 ## License
 
