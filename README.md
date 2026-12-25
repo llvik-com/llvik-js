@@ -1,0 +1,113 @@
+# Llvik TypeScript SDK
+
+Use [Llvik](https://llvik.com/) from a server-side TypeScript or JavaScript application. One client covers organization management and service accounts with device-group access. Its types come from the [public OpenAPI contract](./openapi.yaml).
+
+[API reference](https://llvik.com/docs/api/) · [Studio](https://llvik.com/dashboard/) · [npm](https://www.npmjs.com/package/@llvik/api-client) · [Changelog](./CHANGELOG.md)
+
+## Install
+
+```sh
+npm install @llvik/api-client
+```
+
+Use Node.js 20 or later with ES modules and the built-in Fetch API. For TypeScript, use `NodeNext` or `Bundler` module resolution and include the DOM types for Fetch.
+
+## List managed Macs
+
+In Studio, select the organization. Under **Developers → API Keys**, issue a service account with `inventory:read`. Set `LLVIK_API_ORIGIN` to your region's HTTPS origin, such as `https://llvik.com`. Copy the organization ID from **Developers → Documentation**. Supply the token from a server-side secret store. Keep tokens out of browser bundles, source control and log output.
+
+```ts
+import { createLlvikApiClient } from '@llvik/api-client'
+
+const api = createLlvikApiClient({
+  baseUrl: process.env.LLVIK_API_ORIGIN!,
+  token: process.env.LLVIK_TOKEN!,
+})
+const organization_id = process.env.LLVIK_ORGANIZATION_ID!
+
+let cursor: string | undefined
+do {
+  const { data, response } = await api.GET(
+    '/v1/organizations/{organization_id}/devices',
+    {
+      params: {
+        path: { organization_id },
+        query: { state: 'managed', cursor },
+      },
+    },
+  )
+  if (!data) {
+    throw new Error(
+      `HTTP ${response.status}, request ${response.headers.get('X-Request-ID')}`,
+    )
+  }
+  for (const mac of data.devices)
+    console.log(mac.device_id, mac.enrollment_status)
+  cursor = data.next_cursor ?? undefined
+} while (cursor)
+```
+
+If the key has device-group access, grant `devices:read` and use the group-aware endpoint instead. Its response uses `items`.
+
+```ts
+const { data } = await api.GET('/v1/devices', {
+  params: { query: { limit: 20, enrollment_status: 'managed' } },
+})
+console.log(data?.items.length)
+```
+
+## Call the API
+
+- Pass the origin without a path or a trailing `/v1`. HTTP is allowed only on loopback for local tests. The client sends a Bearer token, omits cookies and rejects redirects.
+- Use `GET`, `POST`, `PUT`, `DELETE` or `request(method, path, options)`. The SDK uses [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) conventions. Supply a custom `fetch` to test or instrument your transport. Use trusted middleware only.
+- Organization permissions apply across the organization and require the issuing administrator to retain access. Group-restricted service accounts use the eight group-aware operations. Use the least privilege needed by each integration.
+- Inspect `response.status`, `data` and `error` for HTTP results. Transport and parsing failures throw. Use the response header `X-Request-ID` in **Developers → API Logs** to trace a request. The SDK never retries writes automatically.
+- A `202` acknowledges submission. Track deployment results and device receipts separately. Preserve the same `Idempotency-Key`, token identity and payload when retrying a deployment.
+- For binary uploads, pass a `Blob`, `ArrayBuffer` or `Uint8Array`. The SDK sets the media type for each upload. The APNs artifact endpoint returns a `Blob` by default. Pass `parseAs: 'arrayBuffer'` for raw bytes.
+
+### Read a blueprint list
+
+This call needs `blueprints:manage`. The `list` action reads the organization’s Llvik blueprints.
+
+```ts
+const blueprints = await api.POST(
+  '/v1/organizations/{organization_id}/blueprints',
+  {
+    params: { path: { organization_id } },
+    body: { source: 'llvik', action: 'list' },
+  },
+)
+```
+
+## Types and contract
+
+```ts
+import type {
+  LlvikApiClient,
+  LlvikApiClientOptions,
+  components,
+  operations,
+  paths,
+  webhooks,
+} from '@llvik/api-client'
+
+type DeviceList =
+  operations['organizationDevices']['responses']['2XX']['content']['application/json']
+type AlertOpened = webhooks['alert.opened']['post']
+```
+
+The package exports the OpenAPI document at `@llvik/api-client/openapi.yaml`. Some operations return open-ended objects or vendor-defined data. Validate those fields before using them. Webhook types describe payloads. Verify signatures against the original request bytes before processing events.
+
+## Development
+
+```sh
+npm ci
+npm test
+npm pack --dry-run
+```
+
+To update the contract, download the OpenAPI file from the [API reference](https://llvik.com/docs/api/), review its changes, replace `openapi.yaml` and run `npm run generate`. Commit the schema and media mapping together. Tests check generated files, compile consumer examples and exercise every method and path with a local mock transport. They require no credentials or devices.
+
+## License
+
+[MIT](./LICENSE)
