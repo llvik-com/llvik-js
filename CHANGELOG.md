@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Validate the installed npm archive and public file list before publishing.
+- Publish version tags from GitHub Actions using npm trusted publishing with provenance.
+- Test the SDK on Node.js 20, 22, 24 and 26. The v0.2.0 API surface is unchanged.
+
 ## 0.2.0
 
 First public release, aligned with the Llvik 0.2.0 OpenAPI contract.

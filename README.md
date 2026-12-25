@@ -2,6 +2,8 @@
 
 Use [Llvik](https://llvik.com/) from a server-side TypeScript or JavaScript application. One client covers organization management and service accounts with device-group access. Its types come from the [public OpenAPI contract](./openapi.yaml).
 
+[![SDK checks](https://github.com/llvik-com/llvik-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/llvik-com/llvik-ts/actions/workflows/ci.yml)
+
 [API reference](https://llvik.com/docs/api/) · [Studio](https://llvik.com/dashboard/) · [npm](https://www.npmjs.com/package/@llvik/api-client) · [Changelog](./CHANGELOG.md)
 
 ## Install
@@ -107,6 +109,15 @@ npm pack --dry-run
 ```
 
 To update the contract, download the OpenAPI file from the [API reference](https://llvik.com/docs/api/), review its changes, replace `openapi.yaml` and run `npm run generate`. Commit the schema and media mapping together. Tests check generated files, compile consumer examples and exercise every method and path with a local mock transport. They require no credentials or devices.
+
+## Publishing
+
+Pull requests and pushes to `main` run [SDK checks](https://github.com/llvik-com/llvik-ts/actions/workflows/ci.yml) across Node.js 20, 22, 24 and 26. To validate a release locally, run `npm ci`, `npm test` and `npm run check:package`. A manual [publish workflow](https://github.com/llvik-com/llvik-ts/actions/workflows/publish-npm.yml) run validates the archive without publishing it.
+
+1. Update the changelog and run `npm version patch --no-git-tag-version` or select the appropriate release version. Merge both package files and any SDK changes into `main`.
+2. After checks pass, tag the tested commit with the exact stable version, e.g. `vX.Y.Z`, and push that tag.
+3. The workflow installs the archive into a fresh project, checks consumer types and runtime behavior, then publishes those same bytes using the `npm` environment and [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/). Only the publish job has OIDC permissions.
+4. The verification job installs the public version and compares its integrity with the tested archive. If a check fails after publishing, check the public registry before retrying. Published versions are immutable.
 
 ## License
 
