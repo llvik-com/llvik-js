@@ -1,8 +1,12 @@
 import createClient, { type Client, type ClientOptions } from 'openapi-fetch'
-import { downloads, uploads } from './media.js'
-import type { paths } from './schema.js'
+import {
+  isBinaryDownload,
+  serializeBody,
+  uploadMediaType,
+} from '@llvik/api-core'
+import type { paths } from '@llvik/api-core'
 
-export type { components, operations, paths, webhooks } from './schema.js'
+export type { components, operations, paths, webhooks } from '@llvik/api-core'
 export type LlvikApiClient = Client<paths>
 
 export interface LlvikApiClientOptions {
@@ -36,7 +40,7 @@ function withDownloads<T extends Function>(method: T, pathIndex: 0 | 1): T {
   return new Proxy(method, {
     apply(target, receiver, args) {
       const verb = pathIndex === 0 ? 'GET' : String(args[0]).toUpperCase()
-      if (downloads.includes(verb + ' ' + args[pathIndex])) {
+      if (isBinaryDownload(verb, args[pathIndex])) {
         const init = args[pathIndex + 1]
         args[pathIndex + 1] = { ...init, parseAs: init?.parseAs ?? 'blob' }
       }
@@ -60,15 +64,7 @@ export function createLlvikApiClient({
     redirect: 'manual',
     credentials: 'omit',
     cache: 'no-store',
-    bodySerializer(body: unknown) {
-      if (
-        body instanceof Blob ||
-        body instanceof ArrayBuffer ||
-        body instanceof Uint8Array
-      )
-        return body
-      return JSON.stringify(body)
-    },
+    bodySerializer: serializeBody,
   })
 
   client.use({
@@ -78,13 +74,14 @@ export function createLlvikApiClient({
         url.origin !== origin ||
         !url.pathname.startsWith('/v1/') ||
         request.redirect === 'follow' ||
-        request.credentials !== 'omit'
+        request.credentials !== 'omit' ||
+        request.headers.has('Cookie')
       )
         throw new TypeError(
           'Request must stay on the configured API origin without cookies or automatic redirects',
         )
       request.headers.set('Authorization', 'Bearer ' + token)
-      const media = uploads[request.method + ' ' + schemaPath]
+      const media = uploadMediaType(request.method, schemaPath)
       if (media) request.headers.set('Content-Type', media)
     },
     onResponse({ response }) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Use `@llvik/api-core` for shared public OpenAPI types, serialization and media handling.
+- Preserve the service account client, token authentication, TypeScript exports and `/openapi.yaml` entry point.
+
 ## 0.2.3
 
 - Publish `@llvik/llvik-js` from GitHub Actions with npm provenance. After installing from the registry, check the OpenAPI export and verify signatures and attestations.

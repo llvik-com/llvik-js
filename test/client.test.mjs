@@ -183,3 +183,20 @@ test('a network error is propagated without replaying a write', async () => {
   )
   assert.equal(calls, 1)
 })
+
+test('the service client requires an explicit token and rejects cookie transport', async () => {
+  assert.throws(() => createLlvikApiClient({ baseUrl: host }), TypeError)
+  const api = client(() => assert.fail('credentials leaked to the transport'))
+  await assert.rejects(
+    api.GET('/v1/devices', { credentials: 'include' }),
+    TypeError,
+  )
+  await assert.rejects(
+    api.GET('/v1/devices', { credentials: 'same-origin' }),
+    TypeError,
+  )
+  await assert.rejects(
+    api.GET('/v1/devices', { headers: { Cookie: 'a=b' } }),
+    TypeError,
+  )
+})

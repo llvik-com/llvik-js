@@ -112,7 +112,7 @@ npm test
 npm pack --dry-run
 ```
 
-To update the contract, download the OpenAPI file from the [API reference](https://llvik.com/docs/api/), review its changes, replace `openapi.yaml` and run `npm run generate`. Commit the schema and media mapping together. Tests check generated files, compile consumer examples and exercise every method and path with a local mock transport. They require no credentials or devices.
+The SDK uses [@llvik/api-core](https://github.com/llvik-com/llvik-api-core) for its public types, JSON encoding and binary media types. To update the API contract, pin the reviewed core release, run `npm run generate` and commit the resulting public OpenAPI document with the package and lockfile changes. Tests compare the documents byte for byte, compile consumer examples and exercise every method and path with a local mock transport. They require no credentials or devices.
 
 ## Publishing
 

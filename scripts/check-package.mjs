@@ -39,9 +39,6 @@ assert.deepEqual(
     'openapi.yaml',
     'dist/index.js',
     'dist/index.d.ts',
-    'dist/media.js',
-    'dist/media.d.ts',
-    'dist/schema.d.ts',
   ].sort(),
 )
 

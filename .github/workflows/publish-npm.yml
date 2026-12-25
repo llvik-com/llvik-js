@@ -71,7 +71,7 @@ jobs:
   verify:
     needs: [package, publish]
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -83,10 +83,10 @@ jobs:
           SHA512: ${{ needs.package.outputs.sha512 }}
         run: |
           echo '{"name":"verify-sdk","private":true,"type":"module"}' > package.json
-          for i in {1..20}; do
-            echo "Checking registry availability ($i/20)"
+          for i in {1..30}; do
+            echo "Checking registry availability ($i/30)"
             if npm install --save-exact --ignore-scripts --no-fund --no-audit --fetch-retries=0 --prefer-online "@llvik/llvik-js@$VERSION"; then break; fi
-            if [ "$i" -eq 20 ]; then exit 1; fi
+            if [ "$i" -eq 30 ]; then exit 1; fi
             sleep 12
           done
           node --input-type=module <<'NODE'
@@ -101,4 +101,9 @@ jobs:
           assert.match(readFileSync(contract, 'utf8'), /^openapi: 3[.]1/m)
           NODE
       - name: Verify registry signatures and provenance
-        run: npm audit signatures
+        run: |
+          for _ in {1..6}; do
+            if npm audit signatures; then exit 0; fi
+            sleep 10
+          done
+          exit 1
