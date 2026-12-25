@@ -1,6 +1,6 @@
 {
-  "name": "@llvik/api-client",
-  "version": "0.2.1",
+  "name": "@llvik/llvik-js",
+  "version": "0.2.2",
   "description": "Typed server-side SDK for the Llvik Mac management API.",
   "keywords": [
     "llvik",
@@ -13,11 +13,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/llvik-com/llvik-ts.git"
+    "url": "git+https://github.com/llvik-com/llvik-js.git"
   },
-  "homepage": "https://github.com/llvik-com/llvik-ts#readme",
+  "homepage": "https://github.com/llvik-com/llvik-js#readme",
   "bugs": {
-    "url": "https://github.com/llvik-com/llvik-ts/issues"
+    "url": "https://github.com/llvik-com/llvik-js/issues"
   },
   "type": "module",
   "sideEffects": false,

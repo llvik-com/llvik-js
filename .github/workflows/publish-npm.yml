@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   package:
-    if: github.repository == 'llvik-com/llvik-ts' && !github.event.deleted
+    if: github.repository == 'llvik-com/llvik-js' && !github.event.deleted
     runs-on: ubuntu-latest
     timeout-minutes: 8
     outputs:
@@ -43,11 +43,11 @@ jobs:
 
   publish:
     needs: package
-    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'llvik-com/llvik-ts'
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'llvik-com/llvik-js'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     environment: npm
-    concurrency: npm-llvik-api-client
+    concurrency: npm-llvik-llvik-js
     permissions:
       contents: read
       id-token: write
@@ -85,14 +85,14 @@ jobs:
           echo '{"name":"verify-sdk","private":true,"type":"module"}' > package.json
           for i in {1..20}; do
             echo "Checking registry availability ($i/20)"
-            if npm install --save-exact --ignore-scripts --no-fund --no-audit --fetch-retries=0 --prefer-online "@llvik/api-client@$VERSION"; then break; fi
+            if npm install --save-exact --ignore-scripts --no-fund --no-audit --fetch-retries=0 --prefer-online "@llvik/llvik-js@$VERSION"; then break; fi
             sleep 12
           done
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict'
           import { readFileSync } from 'node:fs'
-          import { createLlvikApiClient } from '@llvik/api-client'
-          const installed = JSON.parse(readFileSync('package-lock.json')).packages['node_modules/@llvik/api-client']
+          import { createLlvikApiClient } from '@llvik/llvik-js'
+          const installed = JSON.parse(readFileSync('package-lock.json')).packages['node_modules/@llvik/llvik-js']
           assert.equal(installed.version, process.env.VERSION)
           assert.equal(installed.integrity, 'sha512-' + Buffer.from(process.env.SHA512,'hex').toString('base64'))
           assert.equal(typeof createLlvikApiClient, 'function')

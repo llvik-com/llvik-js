@@ -5,7 +5,7 @@ import {
   type operations,
   type components,
   type webhooks,
-} from '@llvik/api-client'
+} from '@llvik/llvik-js'
 
 declare const token: string
 declare const organization_id: string

@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { parse } from 'yaml'
-import { createLlvikApiClient } from '@llvik/api-client'
+import { createLlvikApiClient } from '@llvik/llvik-js'
 
 const spec = parse(
   await readFile(
-    new URL(import.meta.resolve('@llvik/api-client/openapi.yaml')),
+    new URL(import.meta.resolve('@llvik/llvik-js/openapi.yaml')),
     'utf8',
   ),
 )

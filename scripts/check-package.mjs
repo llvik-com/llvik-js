@@ -14,10 +14,10 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
-assert.equal(pkg.name, '@llvik/api-client')
+assert.equal(pkg.name, '@llvik/llvik-js')
 assert.equal(
   pkg.repository.url,
-  'git+https://github.com/llvik-com/llvik-ts.git',
+  'git+https://github.com/llvik-com/llvik-js.git',
 )
 assert.match(pkg.version, /^\d+\.\d+\.\d+$/)
 if (process.env.GITHUB_REF_TYPE === 'tag')
@@ -88,7 +88,10 @@ try {
       '-e',
       `
     import assert from 'node:assert/strict'
-    import {createLlvikApiClient} from '@llvik/api-client'
+    import {createLlvikApiClient} from '@llvik/llvik-js'
+    import {readFileSync} from 'node:fs'
+    const contract = new URL(import.meta.resolve('@llvik/llvik-js/openapi.yaml'))
+    assert.match(readFileSync(contract, 'utf8'), /^openapi: 3[.]1/m)
     const api = createLlvikApiClient({baseUrl:'https://example.test',token:'sample',
       fetch: async request => Response.json({path:new URL(request.url).pathname})})
     assert.equal((await api.GET('/v1/devices')).data.path,'/v1/devices')

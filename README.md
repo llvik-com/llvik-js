@@ -1,25 +1,29 @@
-# Llvik TypeScript SDK
+# Llvik SDK for JavaScript and TypeScript
 
 Use [Llvik](https://llvik.com/) from a server-side TypeScript or JavaScript application. One client covers organization management and service accounts with device-group access. Its types come from the [public OpenAPI contract](./openapi.yaml).
 
-[![SDK checks](https://github.com/llvik-com/llvik-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/llvik-com/llvik-ts/actions/workflows/ci.yml)
+[![SDK checks](https://github.com/llvik-com/llvik-js/actions/workflows/ci.yml/badge.svg)](https://github.com/llvik-com/llvik-js/actions/workflows/ci.yml)
 
-[API reference](https://llvik.com/docs/api/) · [Studio](https://llvik.com/dashboard/) · [npm](https://www.npmjs.com/package/@llvik/api-client) · [Changelog](./CHANGELOG.md)
+[API reference](https://llvik.com/docs/api/) · [Studio](https://llvik.com/dashboard/) · [npm](https://www.npmjs.com/package/@llvik/llvik-js) · [Changelog](./CHANGELOG.md)
 
 ## Install
 
 ```sh
-npm install @llvik/api-client
+npm install @llvik/llvik-js
 ```
 
 Use Node.js 20 or later with ES modules and the built-in Fetch API. For TypeScript, use `NodeNext` or `Bundler` module resolution and include the DOM types for Fetch.
+
+### Migrating from @llvik/api-client
+
+Replace `@llvik/api-client` with `@llvik/llvik-js` in your dependencies and imports, including the `/openapi.yaml` subpath. The `createLlvikApiClient` factory, options, methods and exported types are unchanged.
 
 ## List managed Macs
 
 In Studio, select the organization. Under **Developers → API Keys**, issue a service account with `inventory:read`. Set `LLVIK_API_ORIGIN` to your region's HTTPS origin, such as `https://llvik.com`. Copy the organization ID from **Developers → Documentation**. Supply the token from a server-side secret store. Keep tokens out of browser bundles, source control and log output.
 
 ```ts
-import { createLlvikApiClient } from '@llvik/api-client'
+import { createLlvikApiClient } from '@llvik/llvik-js'
 
 const api = createLlvikApiClient({
   baseUrl: process.env.LLVIK_API_ORIGIN!,
@@ -91,14 +95,14 @@ import type {
   operations,
   paths,
   webhooks,
-} from '@llvik/api-client'
+} from '@llvik/llvik-js'
 
 type DeviceList =
   operations['organizationDevices']['responses']['2XX']['content']['application/json']
 type AlertOpened = webhooks['alert.opened']['post']
 ```
 
-The package exports the OpenAPI document at `@llvik/api-client/openapi.yaml`. Some operations return open-ended objects or vendor-defined data. Validate those fields before using them. Webhook types describe payloads. Verify signatures against the original request bytes before processing events.
+The package exports the OpenAPI document at `@llvik/llvik-js/openapi.yaml`. Some operations return open-ended objects or vendor-defined data. Validate those fields before using them. Webhook types describe payloads. Verify signatures against the original request bytes before processing events.
 
 ## Development
 
@@ -112,7 +116,7 @@ To update the contract, download the OpenAPI file from the [API reference](https
 
 ## Publishing
 
-Pull requests and pushes to `main` run [SDK checks](https://github.com/llvik-com/llvik-ts/actions/workflows/ci.yml) across Node.js 20, 22, 24 and 26. To validate a release locally, run `npm ci`, `npm test` and `npm run check:package`. A manual [publish workflow](https://github.com/llvik-com/llvik-ts/actions/workflows/publish-npm.yml) run validates the archive without publishing it.
+Pull requests and pushes to `main` run [SDK checks](https://github.com/llvik-com/llvik-js/actions/workflows/ci.yml) across Node.js 20, 22, 24 and 26. To validate a release locally, run `npm ci`, `npm test` and `npm run check:package`. A manual [publish workflow](https://github.com/llvik-com/llvik-js/actions/workflows/publish-npm.yml) run validates the archive without publishing it.
 
 1. Update the changelog and run `npm version patch --no-git-tag-version` or select the appropriate release version. Merge both package files and any SDK changes into `main`.
 2. After checks pass, tag the tested commit with the exact stable version, e.g. `vX.Y.Z`, and push that tag.

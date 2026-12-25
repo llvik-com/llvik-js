@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- The npm package is now `@llvik/llvik-js` and the repository is [llvik-com/llvik-js](https://github.com/llvik-com/llvik-js).
+- Switch imports from `@llvik/api-client` to `@llvik/llvik-js`, including the OpenAPI subpath. The JavaScript API and TypeScript types are unchanged.
+
 ## 0.2.1
 
 - Validate the installed npm archive and public file list before publishing.
