@@ -183,3 +183,134 @@ test('a network error is propagated without replaying a write', async () => {
   )
   assert.equal(calls, 1)
 })
+
+test('raw operations resolve the contract and leave response bodies unread', async () => {
+  const api = createLlvikApiClient({
+    baseUrl: host,
+    auth: { type: 'token', token },
+    fetch: async (request) => {
+      assert.equal(request.credentials, 'omit')
+      assert.equal(request.headers.get('Authorization'), 'Bearer ' + token)
+      assert.equal(request.headers.get('Idempotency-Key'), 'keep-me')
+      assert.equal(request.redirect, 'manual')
+      return new Response(request.method + ' ' + request.url, { status: 409 })
+    },
+  })
+  for (const [path, methods] of Object.entries(spec.paths)) {
+    for (const [method, op] of Object.entries(methods)) {
+      if (!op.operationId) continue
+      const response = await api.requestRaw(op.operationId, {
+        path: Object.fromEntries(
+          Array.from(path.matchAll(/\{(\w+)\}/g), (m) => [m[1], id]),
+        ),
+        headers: { 'Idempotency-Key': 'keep-me' },
+        query: new URLSearchParams({ cursor: 'a+b/' }),
+      })
+      assert.equal(response.status, 409)
+      assert.equal(response.bodyUsed, false)
+      assert.equal(
+        await response.text(),
+        method.toUpperCase() +
+          ' ' +
+          host +
+          path.replaceAll(/\{\w+\}/g, id) +
+          '?cursor=a%2Bb%2F',
+      )
+    }
+  }
+})
+
+test('same-origin browser sessions never mix cookies and service credentials', async (t) => {
+  const auth = { type: 'session' }
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'location')
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true,
+    value: { origin: host },
+  })
+  t.after(() =>
+    original
+      ? Object.defineProperty(globalThis, 'location', original)
+      : delete globalThis.location,
+  )
+  assert.throws(
+    () => createLlvikApiClient({ baseUrl: 'https://other.test', auth }),
+    TypeError,
+  )
+  assert.throws(() => createLlvikApiClient({ ...options, auth }), TypeError)
+  assert.throws(
+    () => createLlvikApiClient({ baseUrl: host, auth: { ...auth, token } }),
+    TypeError,
+  )
+  let calls = 0
+  const api = createLlvikApiClient({
+    baseUrl: host,
+    auth,
+    fetch: async (req) => {
+      calls++
+      assert.equal(req.mode, 'same-origin')
+      assert.equal(req.credentials, 'same-origin')
+      assert.equal(req.headers.has('Authorization'), false)
+      assert.equal(req.cache, 'no-store')
+      if (req.method === 'POST') {
+        assert.equal(req.headers.get('Content-Type'), 'application/json')
+        assert.deepEqual(await req.json(), { action: 'list' })
+      }
+      return Response.json({ ok: true })
+    },
+  })
+  const path = { organization_id: id }
+  await api.GET('/v1/organizations/{organization_id}/devices', {
+    params: { path },
+  })
+  const res = await api.requestRaw('manageBlueprints', {
+    path,
+    json: { action: 'list' },
+  })
+  assert.deepEqual(await res.json(), { ok: true })
+  for (const bad of ['.', '..', 'a/b', '', undefined])
+    await assert.rejects(
+      api.requestRaw('organizationDevices', { path: { organization_id: bad } }),
+      TypeError,
+    )
+  for (const op of ['constructor', 'unknown', 'listDevices'])
+    await assert.rejects(api.requestRaw(op, {}), TypeError)
+  for (const headers of [{ Authorization: 'Bearer x' }, { Cookie: 'x=y' }])
+    await assert.rejects(
+      api.requestRaw('organizationDevices', { path, headers }),
+      TypeError,
+    )
+  for (const override of [
+    { headers: { Authorization: 'Bearer x' } },
+    { credentials: 'include' },
+    { mode: 'cors' },
+    { redirect: 'follow' },
+    { baseUrl: 'https://other.test' },
+  ])
+    await assert.rejects(
+      api.GET('/v1/organizations/{organization_id}/devices', {
+        params: { path },
+        ...override,
+      }),
+      TypeError,
+    )
+  assert.equal(calls, 2)
+})
+
+test('raw uploads preserve bytes and abort signals and never follow redirects', async () => {
+  const abort = new AbortController()
+  const api = client(async (req) => {
+    assert.equal(req.headers.get('Content-Type'), 'application/pkcs7-mime')
+    assert.deepEqual(new Uint8Array(await req.arrayBuffer()), binary)
+    abort.abort()
+    assert(req.signal.aborted)
+    return Response.redirect(host + '/unexpected')
+  })
+  await assert.rejects(
+    api.requestRaw('importAdeToken', {
+      path: { organization_id: id, exchange_id: id },
+      body: binary,
+      signal: abort.signal,
+    }),
+    /redirect/,
+  )
+})

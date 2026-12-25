@@ -6,11 +6,13 @@ import { parse } from 'yaml'
 const spec = parse(await readFile('openapi.yaml', 'utf8'))
 const uploads = {}
 const downloads = []
-let operations = 0
+const routes = {}
 for (const [path, methods] of Object.entries(spec.paths)) {
   for (const [method, op] of Object.entries(methods)) {
     if (!op.operationId) continue
-    operations++
+    if (Object.hasOwn(routes, op.operationId))
+      throw Error('Duplicate operation: ' + op.operationId)
+    routes[op.operationId] = [method.toUpperCase(), path]
     for (const [type, body] of Object.entries(op.requestBody?.content ?? {})) {
       if (body.schema?.format === 'binary')
         uploads[method.toUpperCase() + ' ' + path] = type
@@ -40,6 +42,14 @@ const outputs = {
   'src/schema.d.ts': banner + astToString(ast),
   'src/media.ts':
     banner +
+    'export const routes = {\n' +
+    Object.entries(routes)
+      .map(
+        ([id, route]) =>
+          '  ' + JSON.stringify(id) + ': ' + JSON.stringify(route) + ',',
+      )
+      .join('\n') +
+    '\n} as const\n' +
     'export const uploads: Readonly<Record<string, string>> = ' +
     JSON.stringify(uploads, null, 2) +
     '\n' +
@@ -54,7 +64,7 @@ for (const [file, body] of Object.entries(outputs)) {
   } else await writeFile(file, body)
 }
 console.error(
-  operations,
+  Object.keys(routes).length,
   'operations,',
   Object.keys(spec.webhooks).length,
   'webhook events',
