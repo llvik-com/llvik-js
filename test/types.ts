@@ -53,21 +53,3 @@ await api.POST('/v1/organizations/{organization_id}/apple/apns/{request_id}', {
   // @ts-expect-error A typed binary upload must contain bytes.
   body: 'data',
 })
-
-const browser = createLlvikApiClient({
-  baseUrl: 'https://llvik.com',
-  auth: { type: 'session' },
-})
-const raw: Response = await browser.requestRaw('deviceDetail', {
-  path: { organization_id, device_id: request_id },
-})
-// @ts-expect-error Device ID is mandatory.
-await browser.requestRaw('deviceDetail', { path: { organization_id } })
-// @ts-expect-error Service and session authentication cannot be combined.
-createLlvikApiClient({
-  baseUrl: 'https://llvik.com',
-  token,
-  auth: { type: 'session' as const },
-})
-// @ts-expect-error Webhooks are not client operations.
-await browser.requestRaw('onDeviceEnrolled', {})

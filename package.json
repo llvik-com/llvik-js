@@ -1,6 +1,6 @@
 {
   "name": "@llvik/llvik-js",
-  "version": "0.3.0",
+  "version": "0.2.3",
   "description": "Typed server-side SDK for the Llvik Mac management API.",
   "keywords": [
     "llvik",

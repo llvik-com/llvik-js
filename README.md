@@ -1,6 +1,6 @@
 # Llvik SDK for JavaScript and TypeScript
 
-Use [Llvik](https://llvik.com/) from a TypeScript or JavaScript application. One client covers organization management and service accounts with device-group access. Its types come from the [public OpenAPI contract](./openapi.yaml).
+Use [Llvik](https://llvik.com/) from a server-side TypeScript or JavaScript application. One client covers organization management and service accounts with device-group access. Its types come from the [public OpenAPI contract](./openapi.yaml).
 
 [![SDK checks](https://github.com/llvik-com/llvik-js/actions/workflows/ci.yml/badge.svg)](https://github.com/llvik-com/llvik-js/actions/workflows/ci.yml)
 
@@ -17,25 +17,6 @@ Use Node.js 20 or later with ES modules and the built-in Fetch API. For TypeScri
 ### Migrating from @llvik/api-client
 
 Replace `@llvik/api-client` with `@llvik/llvik-js` in your dependencies and imports, including the `/openapi.yaml` subpath. The `createLlvikApiClient` factory, options, methods and exported types are unchanged.
-
-## Authentication
-
-For services, use the existing `{ baseUrl, token }` options or `{ baseUrl, auth: { type: 'token', token } }`. A service client always omits cookies. Keep service credentials on your server.
-
-A browser application hosted on the Llvik origin can use the current signed-in session for organization operations. Cross-origin sessions and explicit authorization headers are rejected. A separate website should call its own backend with a server-side integration.
-
-```ts
-const api = createLlvikApiClient({
-  baseUrl: location.origin,
-  auth: { type: 'session' },
-})
-const response = await api.requestRaw('organizationDevices', {
-  path: { organization_id },
-  query: new URLSearchParams({ state: 'managed' }),
-})
-```
-
-Use `GET` and `POST` for typed response data. Use `requestRaw(operationId, options)` to inspect the original response, including non-JSON errors and downloads. It resolves the HTTP method and path from the contract. Pass `json` for JSON or `body` for prepared bytes. The client sets the upload media type and accepts `headers` and an abort `signal`.
 
 ## List managed Macs
 
@@ -83,7 +64,7 @@ console.log(data?.items.length)
 
 ## Call the API
 
-- Pass the origin without a path or a trailing `/v1`. HTTP is allowed only on loopback for local tests. Service clients send a Bearer token and omit cookies. All clients reject redirects.
+- Pass the origin without a path or a trailing `/v1`. HTTP is allowed only on loopback for local tests. The client sends a Bearer token, omits cookies and rejects redirects.
 - Use `GET`, `POST`, `PUT`, `DELETE` or `request(method, path, options)`. The SDK uses [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) conventions. Supply a custom `fetch` to test or instrument your transport. Use trusted middleware only.
 - Organization permissions apply across the organization and require the issuing administrator to retain access. Group-restricted service accounts use the eight group-aware operations. Use the least privilege needed by each integration.
 - Inspect `response.status`, `data` and `error` for HTTP results. Transport and parsing failures throw. Use the response header `X-Request-ID` in **Developers → API Logs** to trace a request. The SDK never retries writes automatically.

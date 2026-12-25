@@ -1,10 +1,5 @@
 # Changelog
 
-## 0.3.0
-
-- Add same-origin session authentication for signed-in browsers. Existing server-side token clients continue to work.
-- Add `requestRaw` with generated operation names and path parameters for clients that need to handle the original response.
-
 ## 0.2.3
 
 - Publish `@llvik/llvik-js` from GitHub Actions with npm provenance. After installing from the registry, check the OpenAPI export and verify signatures and attestations.
